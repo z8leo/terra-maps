@@ -6,7 +6,8 @@
 //!
 //! Encoding: quantize to 0.1 m -> planar predictor (left + up - upleft) ->
 //! zigzag varint -> zstd. Lossless at 0.1 m; on the Innsbruck region it is
-//! 2.4x smaller than the Terrarium PNG source, and decoding is one linear pass.
+//! about the same size as lossless Terrarium WebP (2.4x smaller than Terrarium
+//! PNG), and decoding is one linear pass.
 
 #[cfg(feature = "encode")]
 use crate::varint::put_i32;

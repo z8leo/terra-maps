@@ -24,6 +24,8 @@ use std::collections::HashMap;
 pub use tiles::TileRequest;
 
 pub const ROOT_Z: u8 = 8;
+/// Quadtree levels below a DEM tile until the node grid matches its sample spacing.
+const DEM_GEOMETRY_LEVELS: u8 = 3;
 /// Innsbruck (Marktplatz) – origin of the local frame.
 pub const ORIGIN: (f64, f64) = (11.3936, 47.2683);
 
@@ -602,7 +604,12 @@ impl Engine {
             let size = b[2] - b[0];
             let px = size / dist * proj_scale;
             let children = id.children();
-            let can_split = id.z < 17 && children.iter().any(|c| self.img.has(c) || self.dem.has(c));
+            // Split while children have own data, or while the node's 33x33 grid is
+            // coarser than the 257x257 DEM it samples (257 / 32 = 8 = 3 levels): the
+            // mesh then follows the DEM at its native spacing (1.6 m on the Nordkette).
+            let dem_z = self.dem.best_available(&id).map_or(0, |t| t.z);
+            let can_split = id.z < 19
+                && (id.z < dem_z + DEM_GEOMETRY_LEVELS || children.iter().any(|c| self.img.has(c) || self.dem.has(c)));
             if can_split && px > self.options.lod_px && leaves.len() + stack.len() < render::MAX_NODES - 4 {
                 stack.extend(children);
             } else {

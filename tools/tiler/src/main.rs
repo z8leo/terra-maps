@@ -1,8 +1,8 @@
 //! Region tiler: downloads open data for a region and bakes `.alpk` packs.
 //!
 //! Sources (all open data, attribution shown in the app):
-//! - Elevation: AWS Terrain Tiles (Terrarium encoding; Mapzen composite incl.
-//!   Austrian 10 m DEM, SRTM, ...).
+//! - Elevation: Mapterhorn (Terrarium WebP; in Austria from the BEV 1 m
+//!   airborne-laser DGM, CC BY 4.0).
 //! - Imagery: basemap.at orthophoto (CC BY 4.0) near Innsbruck,
 //!   EOX Sentinel-2 cloudless 2016 (CC BY 4.0) for the far field.
 //! - Vectors: OpenStreetMap via Overpass (ODbL).
@@ -25,9 +25,14 @@ pub const BLOCK: [(u32, u32); 4] = [(135, 89), (136, 89), (135, 90), (136, 90)];
 pub const INNER: [f64; 4] = [10.95, 47.08, 11.80, 47.42];
 /// Highest-detail imagery core: city, Nordkette, Patscherkofel.
 pub const CORE: [f64; 4] = [11.25, 47.20, 11.55, 47.33];
+/// Lidar-detail area: Nordkette from Kemacher/Frau Hitt over Seegrube and
+/// Hafelekar to the Rumer Spitze, down to the Hungerburg.
+pub const NORDKETTE: [f64; 4] = [11.30, 47.28, 11.47, 47.33];
 
 pub const DEM_FAR_ZOOMS: std::ops::RangeInclusive<u8> = 8..=11;
 pub const DEM_NEAR_ZOOMS: std::ops::RangeInclusive<u8> = 12..=13;
+/// z16 tiles with 257 samples = 1.6 m spacing (Mapterhorn z15 at 512 px).
+pub const DEM_DETAIL_ZOOMS: std::ops::RangeInclusive<u8> = 14..=16;
 pub const VECTOR_ZOOM: u8 = 12;
 
 fn block_tiles(z: u8) -> Vec<TileId> {
@@ -68,6 +73,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     for z in DEM_NEAR_ZOOMS {
         dem_targets.extend(geo::tiles_in_bbox(INNER, z));
     }
+    for z in DEM_DETAIL_ZOOMS {
+        dem_targets.extend(geo::tiles_in_bbox(NORDKETTE, z));
+    }
     eprintln!("DEM: {} target tiles", dem_targets.len());
     let terrarium = Terrarium::new(&fetcher, &dem_targets);
     let mut w = PackWriter::new(PackMeta {
@@ -76,7 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         min_zoom: 0,
         max_zoom: 0,
         bounds: block_bounds(),
-        attribution: "Elevation: AWS Terrain Tiles (Mapzen; incl. data.gv.at DGM Austria, SRTM)".into(),
+        attribution: "Elevation: Mapterhorn (BEV ALS-DGM 1 m, CC BY 4.0; Copernicus GLO-30)".into(),
         build: build_tag(),
     });
     let mut raw_bytes = 0usize;
@@ -88,7 +96,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         w.add(*t, enc, lo, hi);
     }
     let bytes = w.finish();
-    eprintln!("DEM pack: {} tiles, {:.1} MB (Terrarium PNG source: {:.1} MB)", dem_targets.len(), mb(bytes.len()), mb(raw_bytes));
+    eprintln!("DEM pack: {} tiles, {:.1} MB (Terrarium WebP source: {:.1} MB)", dem_targets.len(), mb(bytes.len()), mb(raw_bytes));
     std::fs::write(out.join("dem.alpk"), &bytes)?;
 
     // ---------------- Imagery ----------------
@@ -104,6 +112,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
     for t in geo::tiles_in_bbox(CORE, 15) {
+        img_jobs.push((t, sources::basemap_url(&t)));
+    }
+    for t in geo::tiles_in_bbox(NORDKETTE, 16) {
         img_jobs.push((t, sources::basemap_url(&t)));
     }
     eprintln!("Imagery: {} tiles", img_jobs.len());
@@ -140,7 +151,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // ---------------- Vectors ----------------
     let osm = osm::load(&fetcher, INNER)?;
-    let tiles = osm::bake_tiles(&osm, &terrarium, VECTOR_ZOOM, INNER);
+    let tiles = osm::bake_tiles(&osm, &terrarium, VECTOR_ZOOM, INNER, NORDKETTE);
     let mut w = PackWriter::new(PackMeta {
         layer: Layer::Vector,
         format: "vec-baked-zstd".into(),

@@ -196,16 +196,23 @@ fn clip(a: [f64; 2], b: [f64; 2], tx: f64, ty: f64) -> Option<(f64, f64)> {
 }
 
 /// Clip to tiles at zoom `z`, densify to ~15 m and drape on the DEM.
-pub fn bake_tiles(osm: &Osm, dem: &Terrarium, z: u8, bbox: [f64; 4]) -> BTreeMap<TileId, VectorTile> {
+pub fn bake_tiles(osm: &Osm, dem: &Terrarium, z: u8, bbox: [f64; 4], detail: [f64; 4]) -> BTreeMap<TileId, VectorTile> {
     let valid: std::collections::HashSet<TileId> = geo::tiles_in_bbox(bbox, z).into_iter().collect();
     let mut tiles: BTreeMap<TileId, VectorTile> = BTreeMap::new();
     // Highest DEM zoom used for draping (matches the deepest DEM tiles in the pack).
+    // Inside the lidar-detail area, drape on the deepest DEM so trails sit on the 1.6 m terrain.
     let dem_z = *crate::DEM_NEAR_ZOOMS.end();
-    let scale = (1u64 << (dem_z - z)) as f64 * 256.0;
+    let detail_z = *crate::DEM_DETAIL_ZOOMS.end();
+    let [dx0, dy1] = geo::lonlat_to_tile_f(detail[0], detail[1], z);
+    let [dx1, dy0] = geo::lonlat_to_tile_f(detail[2], detail[3], z);
     let lat0 = (bbox[1] + bbox[3]) / 2.0;
     let tile_m = geo::WORLD_SIZE * lat0.to_radians().cos() / (1u64 << z) as f64;
     let step = 15.0 / tile_m;
-    let h_at = |p: [f64; 2]| dem.sample(dem_z, p[0] * scale, p[1] * scale);
+    let h_at = |p: [f64; 2]| {
+        let zz = if p[0] >= dx0 && p[0] <= dx1 && p[1] >= dy0 && p[1] <= dy1 { detail_z } else { dem_z };
+        let scale = (1u64 << (zz - z)) as f64 * 256.0;
+        dem.sample(zz, p[0] * scale, p[1] * scale)
+    };
 
     let mut feature_index: Vec<BTreeMap<TileId, u32>> = Vec::new();
     let mut add_feature = |tiles: &mut BTreeMap<TileId, VectorTile>, fi: usize, t: TileId, f: &Feature| -> u32 {

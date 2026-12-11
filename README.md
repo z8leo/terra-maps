@@ -12,6 +12,12 @@ desktop shells.
 |---|---|---|
 | ![](docs/winter-axamer-lizum.jpg) | ![](docs/hillshade-contours-serles.jpg) | ![](docs/slope-patscherkofel.jpg) |
 
+**Nordkette in lidar detail.** Above the Hungerburg, the DEM comes from the
+[Mapterhorn](https://mapterhorn.com) BEV 1 m airborne-laser DGM, sampled at 1.6 m.
+Left: the previous ~10 m source. Right: Mapterhorn (`?place=seegrube&imagery=0`).
+
+![Before/after: 10 m vs 1.6 m DEM](docs/lidar-before-after.jpg)
+
 ## Run it
 
 ```bash
@@ -26,7 +32,7 @@ python3 -I tools/serve.py web 8080      # open http://localhost:8080
 ```
 
 URL flags: `?webgl` forces the WebGL2 backend, `?slope`, `?contours`, `?winter`,
-`?imagery=0` set the initial toggles, `?place=nordkette` flies to a place, and
+`?imagery=0` set the initial toggles, `?place=nordkette` (or `seegrube`) flies to a place, and
 `?zerocopy` decodes images in the browser and copies them straight into GPU
 textures (fastest on real GPUs).
 
@@ -57,7 +63,7 @@ and label placement, styling, camera physics and gesture interpretation.
 Platform shells provide a surface, bytes and raw pointer events.
 
 **Rendering:**
-- **Terrain:** a screen-space-error quadtree (z8–z15). All visible nodes are drawn in one instanced draw call. Heights, normals and imagery come from GPU texture arrays that act as resident tile slots with LRU eviction.
+- **Terrain:** a screen-space-error quadtree (z8–z19). Nodes split up to 3 levels below the deepest DEM tile, so each node's 33×33 grid reaches the DEM's native sample spacing. All visible nodes are drawn in one instanced draw call. Heights, normals and imagery come from GPU texture arrays that act as resident tile slots with LRU eviction.
 - **Fallbacks:** each node uses the deepest *loaded* ancestor tile, so there are never holes, just a coarser view while finer tiles stream in.
 - **Edges:** DEM tiles are sampled at grid corners, so neighbouring tiles share exact edge heights. Skirts hide cracks between nodes at different LOD levels.
 - **Lines:** draped trails and roads are screen-space quads expanded in the vertex shader. Their heights are baked at build time.
@@ -69,8 +75,8 @@ Platform shells provide a surface, bytes and raw pointer events.
 
 | Pack | Content | Tiles | Size | Notes |
 |---|---|---|---|---|
-| `dem.alpk` | z8–11 over Tyrol, z12–13 Innsbruck | 657 | 35.0 MB | 0.1 m lossless, **2.4× smaller** than the Terrarium PNG source (85.2 MB) |
-| `imagery.alpk` | Sentinel-2 z8–11, basemap.at 30 cm z12–15 | 2095 | 33.9 MB | JPEG as delivered; no-data border tiles dropped |
+| `dem.alpk` | z8–11 over Tyrol, z12–13 Innsbruck, z14–16 Nordkette (1.6 m) | 1260 | 49.5 MB | 0.1 m quantised; about the same size as the lossless Terrarium WebP source (47.6 MB) |
+| `imagery.alpk` | Sentinel-2 z8–11, basemap.at 30 cm z12–15, z16 Nordkette | 2543 | 40.9 MB | JPEG as delivered; no-data border tiles dropped |
 | `vector.alpk` | OSM trails (SAC scale), tracks, roads, lifts, pistes, peaks, huts | 77 | 3.5 MB | 35.6k line features, clipped, densified and draped at build time |
 
 - **One file per layer:** a header and directory, then tiles ordered from coarse to fine in Hilbert order. Each tile is one HTTP range request, so packs can be hosted on a CDN as-is, and the same file can serve as the offline copy.
@@ -100,7 +106,7 @@ Platform shells provide a surface, bytes and raw pointer events.
 
 ## Data & licences
 
-- **Elevation:** AWS Terrain Tiles (Mapzen; includes the Austrian DGM from data.gv.at and SRTM).
+- **Elevation:** [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles. In Austria: BEV – Bundesamt für Eich- und Vermessungswesen, ALS-DGM 1 m (CC BY 4.0); elsewhere Copernicus GLO-30 and other open sources.
 - **Imagery:**
   - © basemap.at (CC BY 4.0);
   - Sentinel-2 cloudless 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016, CC BY 4.0).
