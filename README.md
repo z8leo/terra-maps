@@ -18,7 +18,7 @@ desktop shells.
 # 1. data: downloads open data (cached in data-cache/) and bakes web/data/*.alpk  (~5 min first time)
 cargo run --release -p alp-tiler -- web/data data-cache
 
-# 2. engine -> wasm (needs: rustup target add wasm32-unknown-unknown; cargo install wasm-bindgen-cli --version 0.2.130)
+# 2. engine -> wasm (adds the wasm32 target and installs the matching wasm-bindgen-cli automatically)
 ./build-web.sh
 
 # 3. serve (any static server with HTTP Range support; a CDN or object store works the same way)
