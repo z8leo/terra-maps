@@ -1,0 +1,20 @@
+[package]
+name = "alp-web"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+engine.workspace = true
+pack.workspace = true
+wgpu.workspace = true
+log.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+js-sys.workspace = true
+console_error_panic_hook = "0.1"
+console_log = "1"
+web-sys = { workspace = true, features = ["Window", "Document", "HtmlCanvasElement", "Request", "RequestInit", "Headers", "Response", "Blob", "BlobPropertyBag", "OffscreenCanvas", "OffscreenCanvasRenderingContext2d", "ImageData", "ImageBitmap", "Performance", "console"] }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Alpine Map · Innsbruck</title>
+<style>
+  :root { --panel: rgba(18, 22, 30, 0.78); --fg: #eef2f6; --muted: #9aa7b4; --accent: #ff5a36; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #b3c7e0; font: 13px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg); }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; outline: none; }
+  .panel { position: fixed; background: var(--panel); backdrop-filter: blur(8px); border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 18px rgba(0,0,0,.25); }
+  #ui { top: 12px; left: 12px; width: 220px; }
+  #ui h1 { font-size: 15px; margin: 0 0 2px; letter-spacing: .2px; }
+  #ui .sub { color: var(--muted); font-size: 11px; margin-bottom: 8px; }
+  #ui label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; user-select: none; }
+  #ui input { accent-color: var(--accent); }
+  #ui .sep { height: 1px; background: rgba(255,255,255,.12); margin: 8px 0; }
+  #places { display: flex; flex-wrap: wrap; gap: 5px; }
+  #places button { background: rgba(255,255,255,.1); color: var(--fg); border: 0; border-radius: 6px; padding: 4px 7px; font: inherit; font-size: 12px; cursor: pointer; }
+  #places button:hover { background: var(--accent); }
+  #legend { font-size: 11px; color: var(--muted); display: none; }
+  #legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+  #stats { top: 12px; right: 12px; font: 11px/1.4 ui-monospace, monospace; color: var(--muted); max-width: 46vw; text-align: right; }
+  #cursor { bottom: 12px; left: 12px; font: 12px/1.4 ui-monospace, monospace; min-width: 220px; }
+  #attrib { bottom: 6px; right: 8px; padding: 3px 8px; font-size: 10px; color: #dde; border-radius: 6px; max-width: 60vw; text-align: right; }
+  #error { display: none; top: 40%; left: 50%; transform: translate(-50%, -50%); max-width: 480px; }
+  @media (max-width: 640px) { #ui { width: 180px; } #stats { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="map" tabindex="0"></canvas>
+
+<div id="ui" class="panel">
+  <h1>Alpine Map · Innsbruck</h1>
+  <div class="sub">Rust/WASM engine · <span id="backend">starting…</span></div>
+  <label><input type="checkbox" data-opt="imagery" checked> Satellite imagery</label>
+  <label><input type="checkbox" data-opt="slope"> Slope angle (avalanche)</label>
+  <label><input type="checkbox" data-opt="contours"> Contour lines</label>
+  <label><input type="checkbox" data-opt="winter"> Winter (pistes & lifts)</label>
+  <label><input type="checkbox" data-opt="labels" checked> Labels</label>
+  <label><input type="checkbox" data-opt="debug_lod"> LOD debug</label>
+  <div id="legend">
+    <div><span style="background:#ffe026"></span>30–35° <span style="background:#ff850f"></span>35–40° <span style="background:#e61a1a"></span>40–45° <span style="background:#8c33bf"></span>&gt;45°</div>
+  </div>
+  <div class="sep"></div>
+  <div id="places"></div>
+</div>
+
+<div id="stats" class="panel"></div>
+<div id="cursor" class="panel">move the cursor over the terrain</div>
+<div id="attrib" class="panel"></div>
+<div id="error" class="panel"></div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>

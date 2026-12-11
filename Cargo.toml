@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = ["crates/geo", "crates/pack", "crates/engine", "crates/web", "tools/tiler"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+geo = { path = "crates/geo", package = "alp-geo" }
+pack = { path = "crates/pack", package = "alp-pack" }
+engine = { path = "crates/engine", package = "alp-engine" }
+wgpu = { version = "31", default-features = false, features = ["wgsl", "webgpu", "webgl"] }
+glam = "0.34"
+bytemuck = { version = "1", features = ["derive"] }
+ruzstd = "0.9"
+zstd = "0.14"
+fontdue = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+log = "0.4"
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = "0.3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+
+[profile.dev.package."*"]
+opt-level = 2

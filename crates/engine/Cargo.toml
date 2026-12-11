@@ -1,0 +1,17 @@
+[package]
+name = "alp-engine"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+geo.workspace = true
+pack.workspace = true
+wgpu.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+fontdue.workspace = true
+log.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+web-sys = { workspace = true, features = ["ImageBitmap"] }

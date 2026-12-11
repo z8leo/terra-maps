@@ -1,0 +1,15 @@
+[package]
+name = "alp-pack"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[features]
+encode = ["dep:zstd"]
+
+[dependencies]
+geo.workspace = true
+ruzstd.workspace = true
+zstd = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
